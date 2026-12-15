@@ -32,7 +32,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def read_json(url):
-    request = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "SkorBola-OVH-release"})
+    request = urllib.request.Request(url, headers={
+        "Accept": "application/json", "Cache-Control": "no-cache", "User-Agent": "SkorBola-OVH-release",
+    })
     with urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect).open(request, timeout=8) as response:
         raw = response.read(2 * 1024 * 1024 + 1)
     require(len(raw) <= 2 * 1024 * 1024, "invalid response size")
@@ -126,7 +128,9 @@ def validate_main_ci(commit, ci, expected_attempt, repository, read=read_json):
     require(all(job.get("run_id") == int(ci) and job.get("run_attempt") == attempt and job.get("head_sha") == commit and
                 job.get("status") == "completed" and job.get("conclusion") == "success" for job in jobs), "CI jobs did not all pass")
     require(check_run(read(f"{root}/actions/runs/{ci}")) == attempt, "CI attempt changed")
-    require(read(f"{root}/git/ref/heads/main").get("object", {}).get("sha") == commit, "main changed")
+    # The public GitHub API may cache a branch ref briefly after a merge.
+    current_ref = read(f"{root}/git/ref/heads/main?verified_at={time.time_ns()}")
+    require(current_ref.get("object", {}).get("sha") == commit, "main changed")
 
 
 def framed_token():
