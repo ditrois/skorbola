@@ -2,7 +2,7 @@
 Description=SkorBola database refresh tick
 After=network-online.target
 Wants=network-online.target
-ConditionPathIsExecutable=/srv/skorbola-production/current/skorbola
+ConditionFileIsExecutable=/srv/skorbola-production/current/skorbola
 
 [Service]
 Type=oneshot
