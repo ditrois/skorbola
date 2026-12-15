@@ -185,7 +185,11 @@ def activate(release, rollback):
 
 def main(args):
     rollback = len(args) == 2 and args[0] == "--rollback"
-    commit = args[1] if rollback else args[0] if len(args) == 2 else ""
+    if rollback and os.environ.get("SUDO_USER") == "skorbola-deploy":
+        raise ValueError("Rollback requires an OVH operator")
+    commit = ""
+    if len(args) == 2:
+        commit = args[1] if rollback else args[0]
     if not re.fullmatch(r"[a-f0-9]{40}", commit):
         raise ValueError("Invalid release revision")
     release = RELEASES / commit
