@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  <meta name="description" content="Cek skor, hasil, dan jadwal pertandingan sepak bola Indonesia. Semua jam dalam Waktu Indonesia Tengah.">
+  <link rel="stylesheet" href="/assets/skorbola.css">
+</head>
+<body>
+  <a class="skip" href="#pertandingan">Ke daftar pertandingan</a>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="/" aria-label="SkorBola, beranda"><span class="brand-mark" aria-hidden="true">S</span> Skor<span>Bola</span></a>
+      <nav aria-label="Navigasi utama"><a class="masthead-link" href="{{.TodayURL}}"{{if .IsToday}} aria-current="page"{{end}}>Pertandingan</a></nav>
+      <span class="locale"><span class="flag" aria-hidden="true"></span> Indonesia</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="page-intro">
+      <div>
+        <h1>Skor Bola Indonesia</h1>
+        <p>Jadwal dan hasil pertandingan sepak bola Indonesia.</p>
+      </div>
+      <time class="current-date">{{.DayLabel}}</time>
+    </div>
+
+    <div class="board-layout">
+      <aside class="sidebar" aria-label="Kompetisi">
+        <div class="side-card">
+          <h2>Kompetisi</h2>
+          <div class="side-country"><span class="flag" aria-hidden="true"></span> Indonesia</div>
+          {{if .Groups}}
+          <ul class="league-links">
+            {{range .Groups}}<li><a href="#liga-{{.ID}}">{{.Title}}<span>{{len .Matches}}</span></a></li>{{end}}
+          </ul>
+          {{end}}
+        </div>
+      </aside>
+
+      <section class="board" id="pertandingan" aria-label="Daftar pertandingan">
+        <div class="controls">
+          <nav class="dates" aria-label="Tanggal pertandingan">
+            {{range .Dates}}
+            <a href="{{.URL}}" {{if .Active}}aria-current="date"{{end}} {{if or (eq .Title "‹") (eq .Title "›")}}class="arrow" aria-label="{{.Detail}}"{{end}}>
+              <span>{{.Title}}</span>{{if and (ne .Title "‹") (ne .Title "›")}}<small>{{.Detail}}</small>{{end}}
+            </a>
+            {{end}}
+          </nav>
+          <div class="filter-bar">
+            <nav aria-label="Filter status pertandingan" class="filters">
+              {{range .Filters}}<a href="{{.URL}}"{{if .Active}} aria-current="true"{{end}}>{{.Title}}</a>{{end}}
+            </nav>
+            <a class="refresh" href="{{.RefreshURL}}">Muat ulang</a>
+          </div>
+        </div>
+
+        <div class="board-meta">
+          <span>{{.Total}} pertandingan{{if .Live}} <span class="separator">·</span> <strong>{{.Live}} live</strong>{{end}}</span>
+          <span>{{if .Cached}}Diperbarui {{.LastUpdate}}{{else}}Waktu {{.Zone}}{{end}}</span>
+        </div>
+        {{range .Groups}}
+        <section class="league" id="liga-{{.ID}}" aria-label="{{.Title}}">
+          <h2><span class="league-mark" aria-hidden="true"></span>{{.Title}}</h2>
+          <ul class="matches">
+            {{range .Matches}}
+            <li class="match {{.StatusType}}">
+              <div class="match-state"><time>{{.Time}}</time><span>{{.Status}}</span></div>
+              <div class="teams">
+                <span><abbr aria-hidden="true">{{.HomeMark}}</abbr>{{.Home}}</span>
+                <span><abbr aria-hidden="true">{{.AwayMark}}</abbr>{{.Away}}</span>
+              </div>
+              <div class="goals" aria-label="Skor {{.Home}} {{.HomeGoals}}, {{.Away}} {{.AwayGoals}}">
+                <span>{{.HomeGoals}}</span><span>{{.AwayGoals}}</span>
+              </div>
+            </li>
+            {{end}}
+          </ul>
+        </section>
+        {{else}}
+        <div class="empty">
+          <h2>{{if not .Cached}}Data pertandingan belum tersedia{{else if .Filtered}}Tidak ada pertandingan dengan status ini{{else}}Tidak ada pertandingan pada tanggal ini{{end}}</h2>
+          <p>{{if not .Cached}}Jadwal dan skor akan tampil setelah data tanggal ini tersimpan.{{else if .Filtered}}Pilih Semua untuk melihat daftar lengkap.{{else}}Pilih tanggal lain untuk melihat jadwal atau hasil.{{end}}</p>
+          {{if not .IsToday}}<a href="{{.TodayURL}}">Lihat pertandingan hari ini</a>{{end}}
+        </div>
+        {{end}}
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell footer"><span>SkorBola</span><span>Data pertandingan dari <a href="https://www.api-football.com/">API-Football</a></span></footer>
+</body>
+</html>

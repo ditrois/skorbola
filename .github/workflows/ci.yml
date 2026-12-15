@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test and build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Verify formatting and dependencies
+        run: |
+          test -z "$(gofmt -l .)"
+          go mod verify
+      - run: go test -race ./...
+      - run: go vet ./...
+      - name: Build Linux release
+        run: |
+          mkdir -p "$RUNNER_TEMP/skorbola"
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -trimpath -o "$RUNNER_TEMP/skorbola/skorbola" .
+          cd "$RUNNER_TEMP/skorbola"
+          printf '%s\n' "$GITHUB_SHA" > REVISION
+          sha256sum skorbola REVISION > SHA256SUMS
+      - name: Upload the release built from main
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: skorbola-linux-amd64
+          path: ${{ runner.temp }}/skorbola/
+          if-no-files-found: error
+          retention-days: 7
