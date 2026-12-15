@@ -61,6 +61,7 @@ def receive(release, expected):
         if not size or digest(candidate) != expected:
             raise ValueError("Release binary checksum mismatch")
         release.mkdir(exist_ok=True)
+        release.chmod(0o755)
         binary = release / "skorbola"
         if binary.exists():
             if digest(binary) != expected:
@@ -152,11 +153,13 @@ def activate(release, rollback):
     if not rollback:
         migrate(release)
     (release / "port").write_text(f"{port}\n")
-    (release / "upstream.conf").write_text(
+    upstream = release / "upstream.conf"
+    upstream.write_text(
         f"proxy_pass http://127.0.0.1:{port};\n"
         f"add_header X-SkorBola-Revision {release.name} always;\n"
         'add_header Cache-Control "no-cache, must-revalidate" always;\n'
     )
+    upstream.chmod(0o644)
     unit = service(port)
     run("systemctl", "stop", unit)
     link(ROOT / f"slot-{port}", release)

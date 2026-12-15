@@ -2,7 +2,7 @@
 
 Skor, jadwal, dan hasil kompetisi sepak bola Indonesia. Laravel Go merender halaman dari SQLite. Sinkronisasi dijalankan lewat cron di server.
 
-- Alamat produksi yang direncanakan: https://skorbola.ditrois.com
+- Alamat produksi: https://skorbola.ditrois.com
 - Penyedia data: [API-Football](https://www.api-football.com/documentation-v3)
 
 ## Menjalankan secara lokal
@@ -18,7 +18,7 @@ go run . serve
 
 Buka http://127.0.0.1:8510. Tanpa data tersimpan, halaman menampilkan status kosong. Isi `API_FOOTBALL_KEY` melalui pengaturan rahasia di server untuk mengaktifkan sinkronisasi. Kunci tidak masuk ke HTML atau URL permintaan.
 
-## Cron di server
+## Cron untuk hosting lain
 
 ```sh
 go build -trimpath -o skorbola .
