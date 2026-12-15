@@ -116,7 +116,7 @@ def ready(base, revision=None):
 
 
 def reload_gateway():
-    run("runuser", "-u", "property-preview", "--", "/usr/sbin/nginx", "-t", "-c", GATEWAY_CONFIG)
+    run("/usr/sbin/nginx", "-t", "-c", GATEWAY_CONFIG)
     run("systemctl", "kill", "--kill-whom=main", "--signal=HUP", GATEWAY_SERVICE)
 
 
