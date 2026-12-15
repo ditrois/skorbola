@@ -1,0 +1,23 @@
+[Unit]
+Description=SkorBola web on loopback port %i
+After=network.target
+
+[Service]
+User=skorbola
+Group=skorbola
+WorkingDirectory=/srv/skorbola-production/shared
+Environment=SERVER_PORT=%i
+ExecStart=/srv/skorbola-production/slot-%i/skorbola serve
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/srv/skorbola-production/shared/data
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=256M
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target
