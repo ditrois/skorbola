@@ -94,7 +94,10 @@ def migrate(release):
 
 def probe(base, revision=None):
     for route, expected in PROBES:
-        args = ["curl", "-fsS", "--max-time", "4", "--noproxy", "*"]
+        args = [
+            "curl", "-fsS", "--max-time", "4", "--noproxy", "*",
+            "-H", f"Host: {HOST}", "-H", "X-Forwarded-Proto: https",
+        ]
         if revision:
             args += ["--insecure", "--resolve", f"{HOST}:443:127.0.0.1", "-i"]
         response = run(*args, base + route, capture_output=True).stdout
@@ -107,13 +110,15 @@ def probe(base, revision=None):
 
 
 def ready(base, revision=None):
+    failure = None
     for _ in range(14):
         try:
             probe(base, revision)
             return
-        except (subprocess.SubprocessError, ValueError):
+        except (subprocess.SubprocessError, ValueError) as error:
+            failure = error
             time.sleep(1)
-    raise ValueError("Release health checks failed")
+    raise ValueError(f"Release health checks failed: {failure}")
 
 
 def reload_gateway():
