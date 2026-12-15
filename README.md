@@ -50,3 +50,11 @@ go vet ./...
 ```
 
 Pengujian memakai respons sintetis dan SQLite sementara. Pengujian tidak membutuhkan kunci API.
+
+## Rilis OVH
+
+Setiap push ke `main` menjalankan CI dan menghasilkan biner Linux. Setelah CI lulus, workflow produksi mengirim biner yang sama ke akun SSH khusus SkorBola. OVH memvalidasi identitas GitHub, hasil CI, revisi `main`, dan checksum biner sebelum menerima rilis. Konfigurasi server dan unit layanan ada di `deploy/ovh`.
+
+Rilis menyimpan salinan SQLite dengan SQLite backup API sebelum migrasi. Migrasi harus kompatibel dengan rilis yang sedang melayani trafik dan dua rilis yang bisa dipakai untuk rollback. Nginx beralih setelah proses baru merespons halaman utama, health check, dan CSS. Jika pemeriksaan setelah pengalihan gagal, konfigurasi kembali ke rilis sebelumnya. Rilis aktif dan dua rilis sukses sebelumnya disimpan. Operator OVH dapat kembali ke rilis sukses dengan `sudo /usr/local/libexec/skorbola-activate --rollback SHA`.
+
+Timer server menjalankan scheduler setiap menit. URL dan kunci API diatur di `/srv/skorbola-production/shared/.env`. Gunakan kredensial produksi di server. Pengunjung membaca data pertandingan dari SQLite.

@@ -1,0 +1,73 @@
+name: Deploy SkorBola to OVH
+
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: skorbola-ovh-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.repository_id == '1497170277' &&
+      github.event.repository.private == false &&
+      github.ref == 'refs/heads/main' &&
+      github.event.workflow_run.workflow_id == 454560230 &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.id == 1497170277 &&
+      github.sha == github.event.workflow_run.head_sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: skorbola-ovh-production
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    env:
+      CANDIDATE: ${{ github.event.workflow_run.head_sha }}
+      CI_RUN: ${{ github.event.workflow_run.id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Download the binary built by the exact main CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$CANDIDATE" =~ ^[a-f0-9]{40}$ && "$CI_RUN" =~ ^[0-9]+$ ]]
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$CANDIDATE" ]]
+          gh run download "$CI_RUN" --repo "$GITHUB_REPOSITORY" --name skorbola-linux-amd64 --dir "$RUNNER_TEMP/skorbola-release"
+          cd "$RUNNER_TEMP/skorbola-release"
+          test "$(cat REVISION)" = "$CANDIDATE"
+          sha256sum --strict -c SHA256SUMS
+      - name: Send the signed release to the restricted OVH receiver
+        env:
+          DEPLOY_HOST: ${{ vars.OVH_DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.OVH_DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_KEY: ${{ secrets.OVH_DEPLOY_SSH_KEY }}
+        run: python3 .github/scripts/release.py "$RUNNER_TEMP/skorbola-release/skorbola"
+      - name: Verify the exact revision over public HTTPS
+        run: |
+          for attempt in {1..8}; do
+            if curl -fsS --max-time 10 -D "$RUNNER_TEMP/skorbola-headers" -o /dev/null "https://skorbola.ditrois.com/up?release=$CANDIDATE" &&
+               tr -d '\r' < "$RUNNER_TEMP/skorbola-headers" | grep -ix "x-skorbola-revision: $CANDIDATE"; then
+              curl -fsS --max-time 10 https://skorbola.ditrois.com/ -o "$RUNNER_TEMP/skorbola-home"
+              grep -F 'SkorBola' "$RUNNER_TEMP/skorbola-home"
+              curl -fsS --max-time 10 https://skorbola.ditrois.com/assets/skorbola.css -o "$RUNNER_TEMP/skorbola-css"
+              test -s "$RUNNER_TEMP/skorbola-css"
+              exit 0
+            fi
+            sleep 3
+          done
+          exit 1

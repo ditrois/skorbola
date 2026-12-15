@@ -24,6 +24,8 @@ jobs:
         run: |
           test -z "$(gofmt -l .)"
           go mod verify
+      - name: Check deployment scripts
+        run: python3 -m py_compile .github/scripts/release.py deploy/ovh/verify-release.py deploy/ovh/activate.py
       - run: go test -race ./...
       - run: go vet ./...
       - name: Build Linux release
